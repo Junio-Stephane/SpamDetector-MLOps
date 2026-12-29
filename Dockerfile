@@ -13,6 +13,6 @@ RUN pip install --no-cache-dir -r requirements-docker.txt
 
 COPY . .
 
-EXPOSE 7860
+EXPOSE 10000
 
 CMD ["sh", "-c", "python -m uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-10000}"]
