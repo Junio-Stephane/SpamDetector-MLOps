@@ -5,17 +5,14 @@ from fastapi import FastAPI
 from api.schemas import SMSRequest, PredictionResponse
 from src.preprocess import nettoyer_texte
 
-# Chemins dynamiques (indépendants du dossier de lancement)
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = BASE_DIR / "models" / "naive_bayes.pkl"
 
-# Chargement du modèle déjà entraîné (NE PAS réentraîner)
 if not MODEL_PATH.exists():
     raise FileNotFoundError(f"Modèle introuvable : {MODEL_PATH}")
 
 model = joblib.load(MODEL_PATH)
 
-# Application FastAPI
 app = FastAPI(
     title="Spam Detector API",
     description="API de détection de SMS spam (HAM / SPAM)",
