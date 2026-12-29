@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamDetector - SMS Detection</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <div class="logo">Spam<span>Detector</span></div>
+            <div class="status">
+                <span class="status-dot"></span>
+                System online
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+
+            <h1>Detect unwanted <span>SMS messages</span></h1>
+
+            <p class="description">
+                Analyze your messages using our model
+                and find out whether they are legitimate or spam.
+            </p>
+        </section>
+
+        <section class="analyzer">
+            <div class="section-heading">
+                <h2>Analyze a message</h2>
+                <p>Paste the SMS message you want to check.</p>
+            </div>
+
+            <textarea
+                id="smsMessage"
+                maxlength="5000"
+                placeholder="Example: Congratulations! You have won $500. Claim your prize now!"
+            ></textarea>
+
+            <div class="textarea-footer">
+                <span id="charCount">0 / 5000 characters</span>
+                <button id="clearBtn" class="clear-btn">Clear</button>
+            </div>
+
+            <button id="analyzeBtn" class="analyze-btn">
+                Analyze message
+            </button>
+
+            <div id="loading" class="hidden">
+                Analyzing message...
+            </div>
+
+            <div id="error" class="error hidden"></div>
+
+            <div id="result" class="result hidden">
+                <h3>Analysis result</h3>
+                <div id="resultBadge"></div>
+                <p id="resultMessage"></p>
+            </div>
+        </section>
+
+        <section class="features">
+            <article>
+                <div class="feature-icon">01</div>
+                <h3>Smart analysis</h3>
+                <p>Our system uses a Machine Learning model trained on SMS messages.</p>
+            </article>
+
+            <article>
+                <div class="feature-icon">02</div>
+                <h3>Fast results</h3>
+                <p>Get your message classification in just a few moments.</p>
+            </article>
+
+            <article>
+                <div class="feature-icon">03</div>
+                <h3>Easy to use</h3>
+                <p>Paste your SMS, start the analysis and view the result.</p>
+            </article>
+        </section>
+    </main>
+
+    <footer>
+        <p>SpamDetector-MLOps — Machine Learning Project 2026</p>
+    </footer>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
