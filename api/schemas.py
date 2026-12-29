@@ -1,16 +1,14 @@
 from pydantic import BaseModel, Field
 
-
 class SMSRequest(BaseModel):
-    """Schéma de la requête POST /predict."""
     message: str = Field(
         ...,
         min_length=1,
-        description="Le SMS à classifier (ne doit pas être vide)"
+        max_length=5000,
+        description="Message SMS à analyser"
     )
 
-
+# Résultat retourné par l'API
 class PredictionResponse(BaseModel):
-    """Schéma de la réponse de POST /predict."""
     message: str
     prediction: str

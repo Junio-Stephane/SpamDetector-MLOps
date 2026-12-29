@@ -1,55 +1,63 @@
+from fastapi import FastAPI, HTTPException
 from pathlib import Path
 import joblib
-from fastapi import FastAPI
+import re
 
 from api.schemas import SMSRequest, PredictionResponse
-from src.preprocess import nettoyer_texte
+
+app = FastAPI(
+    title="SpamDetector API",
+    description="API de détection des SMS indésirables avec Machine Learning",
+    version="1.0.0"
+)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_PATH = BASE_DIR / "models" / "naive_bayes.pkl"
 
-if not MODEL_PATH.exists():
-    raise FileNotFoundError(f"Modèle introuvable : {MODEL_PATH}")
-
 model = joblib.load(MODEL_PATH)
 
-app = FastAPI(
-    title="Spam Detector API",
-    description="API de détection de SMS spam (HAM / SPAM)",
-    version="1.0.0",
-)
-
+def nettoyer_texte(texte):
+    texte = texte.lower()
+    texte = re.sub(r"[^a-z\s]", " ", texte)
+    texte = re.sub(r"\s+", " ", texte)
+    return texte.strip()
 
 @app.get("/")
-def root():
-    """Présentation de l'API."""
+def accueil():
     return {
-        "api": "Spam Detector API",
-        "version": "1.0.0",
-        "endpoints": {
-            "GET /": "Présentation",
-            "GET /health": "Vérification de l'état",
-            "POST /predict": "Classification d'un SMS",
-        },
-        "docs": "/docs",
+        "message": "Bienvenue sur SpamDetector API",
+        "documentation": "/docs"
     }
-
 
 @app.get("/health")
 def health():
-    """Vérification de l'état de l'API."""
-    return {"status": "healthy", "model_loaded": True}
-
+    return {
+        "status": "ok",
+        "model": "Naive Bayes"
+    }
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict(request: SMSRequest):
-    """Classifie un SMS en spam ou ham."""
-    cleaned = nettoyer_texte(request.message)
-    prediction = model.predict([cleaned])[0]
+def predict_sms(data: SMSRequest):
 
-    label = "spam" if str(prediction) in ("1", "spam", "SPAM") else "ham"
+    message = data.message.strip()
 
-    return PredictionResponse(
-        message=request.message,
-        prediction=label,
-    )
+    if not message:
+        raise HTTPException(
+            status_code=422,
+            detail="Le message SMS ne doit pas être vide."
+        )
+
+    message_clean = nettoyer_texte(message)
+
+    if not message_clean:
+        raise HTTPException(
+            status_code=422,
+            detail="Le message ne contient aucun caractère exploitable."
+        )
+
+    prediction = model.predict([message_clean])[0]
+
+    return {
+        "message": message,
+        "prediction": prediction
+    }
