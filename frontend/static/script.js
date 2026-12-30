@@ -67,7 +67,7 @@ analyzeBtn.addEventListener("click", async () => {
         resultBadge.className = isSpam ? "spam" : "ham";
 
         resultScore.textContent =
-            `Probabilité de spam : ${Math.round(data.spam_probability * 100)} %`;
+            `Spam probability : ${Math.round(data.spam_probability * 100)} %`;
         resultMessage.textContent = data.message;
 
         result.classList.remove("hidden");
