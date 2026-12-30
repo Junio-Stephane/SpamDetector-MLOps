@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpamDetector - Monitoring</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <div class="logo">Spam<span>Detector</span></div>
+            <a class="nav-link" href="/">Analyze a message</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Model <span>monitoring</span></h1>
+            <p class="description">
+                Predictions made by the API and Evidently drift reports.
+                Message text is never stored.
+            </p>
+        </section>
+
+        <div id="monitoringError" class="error hidden"></div>
+
+        <section class="stats">
+            <article><p>Messages analyzed</p><strong id="statTotal">–</strong></article>
+            <article><p>Spam</p><strong id="statSpam">–</strong></article>
+            <article><p>Legitimate</p><strong id="statHam">–</strong></article>
+            <article><p>Spam rate</p><strong id="statRate">–</strong></article>
+        </section>
+
+        <section class="analyzer panel">
+            <div class="section-heading">
+                <h2>Evidently reports</h2>
+                <p id="reportHint"></p>
+            </div>
+            <ul id="reports" class="reports"></ul>
+        </section>
+
+        <section class="analyzer panel">
+            <div class="section-heading">
+                <h2>Latest predictions</h2>
+                <p>The 10 most recent messages analyzed.</p>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Result</th>
+                            <th>Spam probability</th>
+                            <th>Characters</th>
+                            <th>Digits</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recent"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>SpamDetector-MLOps — Machine Learning Project 2026</p>
+    </footer>
+
+    <script src="/static/monitoring.js"></script>
+</body>
+</html>

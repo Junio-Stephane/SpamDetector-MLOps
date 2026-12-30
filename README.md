@@ -32,6 +32,7 @@ L'application est alors disponible sur http://localhost:7860.
 |---|---|
 | `GET /` | Interface web |
 | `GET /health` | État du service |
+| `GET /monitoring` | Tableau de bord du monitoring |
 | `POST /predict` | Classification d'un SMS (5000 caractères maximum) |
 
 ```bash
@@ -94,6 +95,10 @@ Les rapports HTML sont créés dans `reports/`. `./run_monitoring.sh` (Linux) ou
 nombre de mots, chiffres, majuscules, ponctuation, prédiction et probabilité. **Le texte du SMS
 n'est jamais enregistré.** La variable `PREDICTIONS_LOG` permet de choisir un autre fichier. Dans un
 conteneur, utilisez un volume persistant, sinon le journal est perdu au redémarrage.
+
+La page http://localhost:8000/monitoring affiche les prédictions et les rapports déjà générés. Sur un
+site public, définissez la variable `MONITORING_PASSWORD` pour la protéger : le navigateur demandera
+alors un mot de passe (le nom d'utilisateur est libre).
 
 Une dérive signale un changement dans les données, pas une erreur du modèle. Sous 500 prédictions,
 elle peut être due au hasard.

@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.schemas import SMSRequest, PredictionResponse
 from api.journal import enregistrer_prediction
+from api.monitoring import router as monitoring_router
 from src.text_utils import contient_du_texte, nettoyer_texte
 
 app = FastAPI(
@@ -27,6 +28,8 @@ app.mount(
     StaticFiles(directory=FRONTEND_DIR / "static"),
     name="static"
 )
+
+app.include_router(monitoring_router)
 
 # @app.get("/")
 # def accueil():
