@@ -41,7 +41,7 @@ curl -X POST http://localhost:8000/predict \
 ```
 
 ```json
-{"message": "WINNER! Claim your free prize now", "prediction": "spam"}
+{"message": "WINNER! Claim your free prize now", "prediction": "spam", "spam_probability": 0.99}
 ```
 
 ## Réentraîner les modèles
@@ -53,8 +53,19 @@ pip install -r requirements.txt
 python src/train_model.py
 ```
 
-Le script utilise `data/processed/messages_clean.csv`, enregistre les métriques dans MLflow
-et **remplace** les modèles du dossier `models/`. L'API utilise `naive_bayes.pkl`.
+Le script utilise les SMS anglais (`messages_clean.csv`) et leur traduction automatique en
+français (`messages_fr.csv`, [source](https://huggingface.co/datasets/dbarbedillo/SMS_Spam_Multilingual_Collection_Dataset),
+licence GPL). Il **remplace** les modèles du dossier `models/`. L'API utilise `logistic_regression.pkl`.
+
+Résultats sur les SMS de test (1 020 par langue, jamais vus à l'entraînement) :
+
+| Langue | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Anglais | 0,990 | 0,982 | 0,933 | 0,957 |
+| Français (traduit) | 0,989 | 0,982 | 0,925 | 0,953 |
+
+Limite : le corpus est ancien et ne contient presque pas de fraudes récentes (faux
+conseiller bancaire, « Maman, j'ai changé de numéro »). Le modèle peut les manquer.
 
 Pour consulter les résultats :
 
@@ -66,12 +77,41 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 `data/raw/SMSSpamCollection.tsv`. Il n'est pas versionné dans Git et aucun stockage
 distant DVC n'est configuré : il faut l'ajouter manuellement.
 
+## Monitoring avec Evidently
+
+```bash
+pip install -r requirements-monitoring.txt
+python src/monitoring.py                       # lot historique : pas de dérive attendue
+python src/monitoring.py --source derive       # lot modifié : dérive attendue
+python src/monitoring.py --source production   # prédictions réelles de l'API
+```
+
+`requirements-monitoring.txt` installe pandas 2, car Evidently 0.7.23 ne fonctionne pas avec pandas 3.
+Les rapports HTML sont créés dans `reports/`. `./run_monitoring.sh` (Linux) ou
+`run_monitoring.ps1` (Windows) lance l'analyse et ouvre le rapport.
+
+À chaque `/predict`, l'API ajoute une ligne à `data/monitoring/predictions.jsonl` : date, longueur,
+nombre de mots, chiffres, majuscules, ponctuation, prédiction et probabilité. **Le texte du SMS
+n'est jamais enregistré.** La variable `PREDICTIONS_LOG` permet de choisir un autre fichier. Dans un
+conteneur, utilisez un volume persistant, sinon le journal est perdu au redémarrage.
+
+Une dérive signale un changement dans les données, pas une erreur du modèle. Sous 500 prédictions,
+elle peut être due au hasard.
+
+## Tests
+
+```bash
+pip install pytest httpx
+python -m pytest
+```
+
 ## Structure
 
 ```
 api/        API FastAPI
 frontend/   Interface web
-src/        Inspection, prétraitement et entraînement
+src/        Prétraitement, entraînement et monitoring
+tests/      Tests de l'API
 models/     Modèles entraînés
 data/       Données brutes (DVC) et nettoyées
 ```
