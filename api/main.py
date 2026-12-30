@@ -1,11 +1,12 @@
 from fastapi import FastAPI, HTTPException
 from pathlib import Path
 import joblib
-import re
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.schemas import SMSRequest, PredictionResponse
+from api.journal import enregistrer_prediction
+from src.text_utils import contient_du_texte, nettoyer_texte
 
 app = FastAPI(
     title="SpamDetector API",
@@ -16,7 +17,7 @@ app = FastAPI(
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-MODEL_PATH = BASE_DIR / "models" / "naive_bayes.pkl"
+MODEL_PATH = BASE_DIR / "models" / "logistic_regression.pkl"
 FRONTEND_DIR = BASE_DIR / "frontend"
 
 model = joblib.load(MODEL_PATH)
@@ -26,12 +27,6 @@ app.mount(
     StaticFiles(directory=FRONTEND_DIR / "static"),
     name="static"
 )
-
-def nettoyer_texte(texte):
-    texte = texte.lower()
-    texte = re.sub(r"[^a-z\s]", " ", texte)
-    texte = re.sub(r"\s+", " ", texte)
-    return texte.strip()
 
 # @app.get("/")
 # def accueil():
@@ -47,7 +42,7 @@ def accueil():
 def health():
     return {
         "status": "ok",
-        "model": "Naive Bayes"
+        "model": "Logistic Regression"
     }
 
 @app.post("/predict", response_model=PredictionResponse)
@@ -61,17 +56,20 @@ def predict_sms(data: SMSRequest):
             detail="The message does not contain any usable text."
         )
 
-    message_clean = nettoyer_texte(message)
-
-    if not message_clean:
+    if not contient_du_texte(message):
         raise HTTPException(
             status_code=422,
-            detail="The message does not contain any usable text.."
+            detail="The message does not contain any usable text."
         )
 
-    prediction = model.predict([message_clean])[0]
+    probabilites = model.predict_proba([nettoyer_texte(message)])[0]
+    spam_probability = float(probabilites[list(model.classes_).index("spam")])
+    prediction = "spam" if spam_probability >= 0.5 else "ham"
+
+    enregistrer_prediction(message, prediction, spam_probability)
 
     return {
         "message": message,
-        "prediction": prediction
+        "prediction": prediction,
+        "spam_probability": spam_probability
     }

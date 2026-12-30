@@ -8,6 +8,7 @@ const loading = document.getElementById("loading");
 const error = document.getElementById("error");
 const result = document.getElementById("result");
 const resultBadge = document.getElementById("resultBadge");
+const resultScore = document.getElementById("resultScore");
 const resultMessage = document.getElementById("resultMessage");
 
 
@@ -65,6 +66,8 @@ analyzeBtn.addEventListener("click", async () => {
         resultBadge.textContent = isSpam ? "Indésirable" : "Message normal";
         resultBadge.className = isSpam ? "spam" : "ham";
 
+        resultScore.textContent =
+            `Probabilité de spam : ${Math.round(data.spam_probability * 100)} %`;
         resultMessage.textContent = data.message;
 
         result.classList.remove("hidden");

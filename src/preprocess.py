@@ -1,6 +1,12 @@
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import pandas as pd
-import re
+
+from src.text_utils import nettoyer_texte
 
 df = pd.read_csv(
     "data/raw/SMSSpamCollection.tsv",
@@ -8,12 +14,6 @@ df = pd.read_csv(
     header=None,
     names=["label", "message"]
 )
-
-def nettoyer_texte(texte):
-    texte = texte.lower()
-    texte = re.sub(r"[^a-z\s]", " ", texte)
-    texte = re.sub(r"\s+", " ", texte)
-    return texte.strip()
 
 df["message_clean"] = df["message"].apply(nettoyer_texte)
 
