@@ -60,13 +60,10 @@ analyzeBtn.addEventListener("click", async () => {
             );
         }
 
-        resultBadge.textContent =
-            data.prediction.toUpperCase();
+        const isSpam = data.prediction.toLowerCase() === "spam";
 
-        resultBadge.className =
-            data.prediction.toLowerCase() === "spam"
-                ? "spam"
-                : "ham";
+        resultBadge.textContent = isSpam ? "Indésirable" : "Message normal";
+        resultBadge.className = isSpam ? "spam" : "ham";
 
         resultMessage.textContent = data.message;
 
