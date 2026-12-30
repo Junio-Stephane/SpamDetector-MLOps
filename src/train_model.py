@@ -1,81 +1,89 @@
+"""Entraîne les modèles, les évalue et les enregistre dans models/."""
+import sys
+from pathlib import Path
 
-import pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 import joblib
-import mlflow
-
-from sklearn.model_selection import train_test_split
-from sklearn.feature_extraction.text import CountVectorizer
-from sklearn.naive_bayes import MultinomialNB
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import Pipeline
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
-from sklearn.metrics import precision_score, recall_score, f1_score
-
-df = pd.read_csv("data/processed/messages_clean.csv")
-
-df = df.dropna(subset=["message_clean"])
-df = df[df["message_clean"].str.strip() != ""]
-
-X = df["message_clean"]
-y = df["label"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
 )
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import make_pipeline, make_union
 
-modeles = {
-    "Naive Bayes": MultinomialNB(),
-    "Logistic Regression": LogisticRegression(max_iter=1000)
-}
+from src.donnees import BASE_DIR, charger_donnees, separer
 
-mlflow.set_experiment("Detection_SMS_Spam")
-
-for nom, modele in modeles.items():
-
-    with mlflow.start_run(run_name=nom):
-
-        pipeline = Pipeline([
-            ("vectorizer", CountVectorizer()),
-            ("classifier", modele)
-        ])
-
-        pipeline.fit(X_train, y_train)
-
-        y_pred = pipeline.predict(X_test)
-
-        accuracy = accuracy_score(y_test, y_pred)
-        precision = precision_score(y_test, y_pred, pos_label="spam")
-        recall = recall_score(y_test, y_pred, pos_label="spam")
-        f1 = f1_score(y_test, y_pred, pos_label="spam")
-
-        print("\nModèle :", nom)
-        print("Accuracy :", accuracy)
-        print("Precision :", precision)
-        print("Recall :", recall)
-        print("F1-score :", f1)
-
-        print("\nRapport de classification :")
-        print(classification_report(y_test, y_pred))
-
-        print("Matrice de confusion :")
-        print(confusion_matrix(y_test, y_pred))
+try:
+    import mlflow
+except ImportError:
+    mlflow = None
+    print("MLflow absent : entraînement sans suivi des expériences.")
 
 
-        mlflow.log_param("modele", nom)
-        mlflow.log_param("vectorizer", "CountVectorizer")
-        mlflow.log_param("test_size", 0.2)
+def creer_modeles():
+    mots = TfidfVectorizer(
+        ngram_range=(1, 2), min_df=2, sublinear_tf=True,
+        token_pattern=r"(?u)\b\w+\b|[!?]",
+    )
+    # Les fragments de mots résistent mieux aux fautes et abréviations.
+    caracteres = TfidfVectorizer(
+        analyzer="char_wb", ngram_range=(2, 5), min_df=2, sublinear_tf=True
+    )
+    return {
+        "naive_bayes": make_pipeline(CountVectorizer(), MultinomialNB()),
+        "logistic_regression": make_pipeline(
+            make_union(mots, caracteres),
+            LogisticRegression(C=10, class_weight="balanced", max_iter=2000),
+        ),
+    }
 
-        mlflow.log_metric("accuracy", accuracy)
-        mlflow.log_metric("precision", precision)
-        mlflow.log_metric("recall", recall)
-        mlflow.log_metric("f1_score", f1)
 
-        nom_fichier = nom.lower().replace(" ", "_")
-        joblib.dump(pipeline, f"models/{nom_fichier}.pkl")
+def evaluer(vrai, pred):
+    return {
+        "accuracy": accuracy_score(vrai, pred),
+        "precision": precision_score(vrai, pred, pos_label="spam"),
+        "recall": recall_score(vrai, pred, pos_label="spam"),
+        "f1": f1_score(vrai, pred, pos_label="spam"),
+    }
 
-        mlflow.sklearn.log_model(
-            pipeline,
-            name=nom_fichier
-        )
 
-print("\nEntraînement et suivi MLflow terminés.")
+def main():
+    train, test = separer(charger_donnees())
+    print(f"Entraînement : {len(train)} SMS, test : {len(test)} SMS")
+
+    if mlflow:
+        mlflow.set_tracking_uri(f"sqlite:///{BASE_DIR / 'mlflow.db'}")
+        mlflow.set_experiment("Detection_SMS_Spam")
+
+    for nom, modele in creer_modeles().items():
+        modele.fit(train["message_clean"], train["label"])
+        pred = modele.predict(test["message_clean"])
+        metriques = {}
+        print(f"\n{nom}")
+        for langue in ("en", "fr"):
+            masque = (test["langue"] == langue).to_numpy()
+            resultats = evaluer(test["label"][masque], pred[masque])
+            print(f"  {langue} :", *(f"{c}={v:.3f}" for c, v in resultats.items()))
+            print(confusion_matrix(
+                test["label"][masque], pred[masque], labels=["ham", "spam"]
+            ))
+            metriques.update({f"{c}_{langue}": v for c, v in resultats.items()})
+
+        chemin = BASE_DIR / "models" / f"{nom}.pkl"
+        joblib.dump(modele, chemin, compress=3)
+
+        if mlflow:
+            with mlflow.start_run(run_name=nom):
+                mlflow.log_params({"modele": nom, "test_size": 0.2})
+                mlflow.log_metrics(metriques)
+                mlflow.log_artifact(str(chemin))
+
+
+if __name__ == "__main__":
+    main()
