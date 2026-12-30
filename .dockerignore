@@ -10,6 +10,8 @@ mlflow.db
 .pytest_cache/
 .DS_Store
 
-reports/
+reports/*
+!reports/monitoring_report.html
+!reports/monitoring_report_derive.html
 data/monitoring/
 tests/

@@ -236,5 +236,7 @@ mlflow.db
 .DS_Store
 
 # Monitoring
-reports/
+reports/*
+!reports/monitoring_report.html
+!reports/monitoring_report_derive.html
 data/monitoring/
