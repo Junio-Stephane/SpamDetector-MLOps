@@ -1,3 +1,10 @@
+Nous sommes le groupe 4 : 
+  1712 H-F	RANDRIANANTENAINA Safidinjanahary Jean Hermance
+	1720 H-F	JAONINA Sissie Thephanie
+	1709 H-F	RAZANAMPARANY Junio Stephane
+	1721 H-F	RATSIMBAZAFY Hoby Agnès
+		
+		
 # SpamDetector - MLOps
 
 Projet de création d'un modèle IA de détection de spam dans les SMS.
