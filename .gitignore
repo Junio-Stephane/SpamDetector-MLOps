@@ -234,3 +234,7 @@ mlflow.db
 
 # Fichiers temporaires
 .DS_Store
+
+# Monitoring
+reports/
+data/monitoring/
