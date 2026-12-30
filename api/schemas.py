@@ -12,3 +12,4 @@ class SMSRequest(BaseModel):
 class PredictionResponse(BaseModel):
     message: str
     prediction: str
+    spam_probability: float

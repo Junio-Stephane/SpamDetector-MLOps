@@ -9,3 +9,7 @@ mlruns/
 mlflow.db
 .pytest_cache/
 .DS_Store
+
+reports/
+data/monitoring/
+tests/

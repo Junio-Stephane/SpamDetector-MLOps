@@ -1,0 +1,5 @@
+# Evidently 0.7.23 ne fonctionne pas avec pandas 3.
+evidently==0.7.23
+pandas>=2.3,<3
+scikit-learn==1.9.1
+joblib==1.6.0
